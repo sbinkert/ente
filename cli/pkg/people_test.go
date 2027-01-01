@@ -75,3 +75,31 @@ func TestPrepareImportedPerson(t *testing.T) {
 		t.Error("email dropped despite keepContactLinks")
 	}
 }
+
+func TestAnalyzePeople(t *testing.T) {
+	people := []ExportedPerson{
+		{ID: "cgroup_a", Data: json.RawMessage(`{"name":"Anna","assigned":[
+			{"id":"c1","faces":["100_00100_00100_00200_00200","100_00500_00500_00600_00600","200_00100_00100_00200_00200"]},
+			{"id":"c2","faces":["300_00100_00100_00200_00200","300_00100_00100_00200_00200"]}]}`)},
+		{ID: "cgroup_b", Data: json.RawMessage(`{"name":" ","isHidden":true,"assigned":[
+			{"id":"c3","faces":["200_00100_00100_00200_00200","400_0_0_1_1","garbage"]}]}`)},
+	}
+	r := analyzePeople(people)
+
+	if len(r.Unnamed) != 1 || r.Unnamed[0].Person.ID != "cgroup_b" || !r.Unnamed[0].Person.Hidden {
+		t.Fatalf("unnamed: %+v", r.Unnamed)
+	}
+	if got := r.Unnamed[0].FileIDs; len(got) != 2 || got[0] != 200 || got[1] != 400 {
+		t.Errorf("unnamed file IDs: %v", got)
+	}
+	// File 300 lists the same face twice: that is not two faces.
+	if len(r.Duplicates) != 1 || r.Duplicates[0].FileID != 100 || len(r.Duplicates[0].FaceIDs) != 2 {
+		t.Errorf("duplicates: %+v", r.Duplicates)
+	}
+	if len(r.SharedFaces) != 1 || r.SharedFaces[0].FaceID != "200_00100_00100_00200_00200" || len(r.SharedFaces[0].People) != 2 {
+		t.Errorf("shared faces: %+v", r.SharedFaces)
+	}
+	if len(r.InvalidFaces) != 1 || r.InvalidFaces[0] != "garbage" {
+		t.Errorf("invalid faces: %v", r.InvalidFaces)
+	}
+}

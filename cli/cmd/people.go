@@ -54,6 +54,26 @@ var peopleImportCmd = &cobra.Command{
 	},
 }
 
+var peopleCheckCmd = &cobra.Command{
+	Use:   "check",
+	Short: "List unnamed people and photos where faces look wrongly assigned",
+	Long: `Report people without a name, photos in which the same person is
+assigned to more than one face, and faces assigned to more than one person.
+
+File names and albums are resolved from the local index that 'ente export'
+maintains; without it only file IDs are shown.`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		email, _ := cmd.Flags().GetString("email")
+		if email == "" {
+			return fmt.Errorf("--email is required")
+		}
+		from, _ := cmd.Flags().GetString("from")
+		limit, _ := cmd.Flags().GetInt("limit")
+		return ctrl.CheckPeople(email, pkg.PeopleCheckOptions{FromFile: from, Limit: limit})
+	},
+}
+
 func init() {
 	peopleExportCmd.Flags().String("email", "", "email of the source photos account")
 	peopleImportCmd.Flags().String("email", "", "email of the target photos account")
@@ -61,7 +81,10 @@ func init() {
 	peopleImportCmd.Flags().Bool("update-existing", false, "overwrite target people with the same name or imported earlier")
 	peopleImportCmd.Flags().Bool("keep-contact-links", false, "keep the email/userID link of a person to an Ente user")
 	peopleImportCmd.Flags().BoolP("yes", "y", false, "do not ask for confirmation")
+	peopleCheckCmd.Flags().String("email", "", "email of the photos account")
+	peopleCheckCmd.Flags().String("from", "", "analyse an export file instead of fetching people from the server")
+	peopleCheckCmd.Flags().Int("limit", 10, "max files listed per unnamed person (0 = all)")
 
 	rootCmd.AddCommand(peopleCmd)
-	peopleCmd.AddCommand(peopleExportCmd, peopleImportCmd)
+	peopleCmd.AddCommand(peopleExportCmd, peopleImportCmd, peopleCheckCmd)
 }
