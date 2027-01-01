@@ -105,7 +105,17 @@ export const _clusterFaces = async (
         }
     }
 
-    clusters = clusters.concat(await savedFaceClusters());
+    // Faces that another client (e.g. mobile) assigned to a person are in
+    // remote clusters whose IDs differ from our local ones. Remove them from
+    // the local clusters, else they keep showing up as unnamed people.
+    const remoteFaceIDs = new Set(clusters.flatMap(({ faces }) => faces));
+    const localClusters = (await savedFaceClusters())
+        .map((cluster) => ({
+            ...cluster,
+            faces: cluster.faces.filter((f) => !remoteFaceIDs.has(f)),
+        }))
+        .filter(({ faces }) => faces.length > 0);
+    clusters = clusters.concat(localClusters);
 
     const faceIDToClusterID = new Map<string, string>();
 
