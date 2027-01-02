@@ -74,6 +74,26 @@ maintains; without it only file IDs are shown.`,
 	},
 }
 
+var peopleFixCmd = &cobra.Command{
+	Use:   "fix",
+	Short: "Move wrongly assigned faces to the right person",
+	Long: `Read face corrections as JSON lines from stdin and answer each with a JSON line:
+
+  {"id":"1","faces":[{"face":"<face ID>","from":["<person ID>"],"to":"<person ID>"}]}
+
+An empty "to" only removes the face, and clustering may assign it again. Add
+"ignore":true to also move it to a hidden, unnamed person, as the apps do when
+you ignore someone. A face that meanwhile belongs to a person
+not listed in "from" is reported as a conflict and left alone. Nothing is
+changed unless --write is given.`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		email, _ := cmd.Flags().GetString("email")
+		write, _ := cmd.Flags().GetBool("write")
+		return ctrl.FixPeople(email, cmd.InOrStdin(), cmd.OutOrStdout(), pkg.PeopleFixOptions{Write: write})
+	},
+}
+
 func init() {
 	peopleExportCmd.Flags().String("email", "", "email of the source photos account")
 	peopleImportCmd.Flags().String("email", "", "email of the target photos account")
@@ -85,6 +105,9 @@ func init() {
 	peopleCheckCmd.Flags().String("from", "", "analyse an export file instead of fetching people from the server")
 	peopleCheckCmd.Flags().Int("limit", 10, "max files listed per unnamed person (0 = all)")
 
+	peopleFixCmd.Flags().String("email", "", "email of the photos account (optional if there is only one)")
+	peopleFixCmd.Flags().Bool("write", false, "apply the corrections instead of only reporting them")
+
 	rootCmd.AddCommand(peopleCmd)
-	peopleCmd.AddCommand(peopleExportCmd, peopleImportCmd, peopleCheckCmd)
+	peopleCmd.AddCommand(peopleExportCmd, peopleImportCmd, peopleCheckCmd, peopleFixCmd)
 }

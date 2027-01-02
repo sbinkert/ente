@@ -28,7 +28,7 @@ func Execute(controller *pkg.ClICtrl, ver string, networkConfigErr error) {
 	ctrl = controller
 	version = ver
 	rootCmd.PersistentPreRunE = func(command *cobra.Command, args []string) error {
-		network := command == exportCmd || command == addAccCmd || command.Parent() == _adminCmd
+		network := command == exportCmd || command == addAccCmd || command.Parent() == _adminCmd || command.Parent() == peopleCmd
 		if network && networkConfigErr != nil {
 			return networkConfigErr
 		}
